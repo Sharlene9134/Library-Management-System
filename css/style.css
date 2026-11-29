@@ -1,4 +1,542 @@
-*{
+/* Overall Styles */
+* {
     margin: 0;
     padding: 0;
+    box-sizing: border-box;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+body {
+    background-color: #f4f6f9;
+    height: 100vh;
+    overflow: hidden; 
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    grid-template-rows: 70px 1fr;
+    grid-template-areas: 
+        "header header"
+        "aside main";
+}
+
+aside {
+    grid-area: aside;
+    background-color: #052e24;
+    color: #fff;
+    padding: 20px 14px;
+    overflow-y: auto; 
+    display: flex;
+    flex-direction: column;
+}
+
+nav {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1; 
+}
+
+nav a.logout-btn {
+    margin-top: auto; 
+    background-color: rgba(220, 38, 38, 0.1); 
+    color: #fca5a5; 
+    border: 1px solid rgba(220, 38, 38, 0.2);
+    text-align: center;
+    font-weight: 600;
+}
+
+/* Hover effect for logout */
+nav a.logout-btn:hover {
+    background-color: #dc2626; 
+    color: #fff;
+}
+
+/* =========================================
+   MODAL FORM INPUTS
+   ========================================= */
+.input-form {
+    width: 100%;
+    padding: 10px 12px;
+    margin-bottom: 15px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    background-color: #f9fafb;
+    color: #111827;
+    transition: all 0.2s ease;
+}
+
+.input-form:focus {
+    outline: none;
+    border-color: #0a6e52;
+    background-color: #fff;
+    box-shadow: 0 0 0 3px rgba(10, 110, 82, 0.1);
+}
+
+/* Style the text labels inside the modal */
+.modal-inner p {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #4b5563;
+    margin-bottom: 5px;
+    margin-top: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.modal-inner {
+    background-color: #fff;
+    margin: 5vh auto; 
+    padding: 24px;
+    border-radius: 12px;
+    width: 92%;
+    max-width: 560px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    position: relative;
+    max-height: 90vh; /* Never get taller than 90% of the screen */
+    overflow-y: auto; /* Add a scrollbar if the content is too long */
+}
+
+.modal-actions .btn {
+    padding: 10px 20px;
+    font-size: 0.95rem;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: 0.2s;
+}
+
+/* =========================================
+   ASSIGNING THE GRID AREAS
+   ========================================= */
+header {
+    grid-area: header;
+    background-color: #064e3b;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    z-index: 10;
+}
+
+header h1 {
+    font-size: 1.4rem;
+    letter-spacing: 0.5px;
+}
+
+aside {
+    grid-area: aside;
+    background-color: #052e24;
+    color: #fff ;
+    padding: 20px 14px;
+    overflow-y: auto; 
+}
+
+main {
+    grid-area: main;
+    padding: 24px;
+    overflow-y: auto; 
+}
+
+/* =========================================
+   SIDEBAR NAVIGATION STYLES
+   ========================================= */
+nav {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+nav a {
+    color: #cbd5e1;
+    text-decoration: none;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    transition: 0.15s;
+}
+
+nav a:hover, 
+nav a.active {
+    background-color: #0a6e52;
+    color: #fff;
+    font-weight: 600;
+}
+
+/* =========================================
+   LOGIN PAGE STYLES (login2.php)
+   ========================================= */
+.login-body {
+    display: flex !important; 
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+    background-image: url('../image/bg.png'); /* Note the ../ because style.css is inside the css folder */
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-color: #f4f6f9; /* Fallback color */
+}
+
+/* Froster Glass Card */
+.login-wrapper {
+    display: flex;
+    width: 420px; 
+    max-width: 95%;
+    /* 1. Make it much more transparent (0.2 means 20% white, 80% transparent) */
+    background: rgba(255, 255, 255, 0.25); 
+    /* 2. Stronger blur to frost the background image behind it */
+    backdrop-filter: blur(16px); 
+    -webkit-backdrop-filter: blur(16px); 
+    border-radius: 16px;
+    /* 3. Add a glossy white border and an inner glow */
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    box-shadow: 
+        0 20px 40px rgba(0, 0, 0, 0.2),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.2); /* Inner glossy highlight */
+    overflow: hidden;
+}
+
+/* Form Container */
+.login-form-container {
+    flex: 1;
+    padding: 40px 50px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.login-form-container h2 {
+    font-size: 2rem;
+    color: #052e24; /* Dark green for high contrast */
+    margin-bottom: 30px;
+    text-align: center;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: #1f2a37; /* Darker text for readability */
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Solid White Inputs for better visibility on image */
+.login-form {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: all 0.2s ease;
+    background-color: #ffffff; 
+    color: #111827;
+}
+
+.login-form:focus {
+    outline: none;
+    border-color: #0a6e52;
+    box-shadow: 0 0 0 3px rgba(10, 110, 82, 0.2);
+}
+
+.button-group {
+    display: flex;
+    gap: 15px;
+    margin-top: 30px;
+}
+
+.button-login1 {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-primary {
+    background-color: #0a6e52;
+    color: #fff;
+}
+
+.btn-primary:hover {
+    background-color: #0f8a67;
+}
+
+.btn-secondary {
+    background-color: #e5e7eb;
+    color: #1f2a37;
+}
+
+.btn-secondary:hover {
+    background-color: #f3f4f6;
+}
+
+/* Responsive Login */
+@media (max-width: 768px) {
+    .login-wrapper {
+        width: 90%;
+    }
+    .login-form-container {
+        padding: 30px;
+    }
+}
+
+/* =========================================
+   DASHBOARD CONTENT STYLES
+   ========================================= */
+main h2 {
+    color: #1f2a37;
+    margin-bottom: 20px;
+    font-size: 1.5rem;
+}
+
+.card-container {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.card {
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 20px 15px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    border-top: 4px solid #10b981; /* Green accent */
+}
+
+.card h3 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    color: #6b7280;
+    margin-bottom: 10px;
+    letter-spacing: 0.5px;
+}
+
+.card p {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #111827;
+}
+
+.empty {
+    text-align: center;
+    color: #6b7280;
+    padding: 20px;
+    font-style: italic;
+}
+
+/* =========================================
+   TRANSACTION CONTENT STYLES
+   ========================================= */
+.add_button {
+    background-color: #0f8a67;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 6px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* 1. The Wrapper */
+.table-container {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 16px 20px;
+    border: 1px solid #e5e7eb;
+    box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.04),
+        0 4px 8px rgba(0, 0, 0, 0.05),
+        0 12px 24px rgba(0, 0, 0, 0.08);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* Lift a bit more on hover */
+.table-container:hover {
+    transform: translateY(-3px);
+    box-shadow:
+        0 2px 4px rgba(0, 0, 0, 0.05),
+        0 8px 16px rgba(0, 0, 0, 0.08),
+        0 20px 40px rgba(0, 0, 0, 0.12);
+}
+
+/* 2. The Table Base */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+/* 3. The Table Headers */
+thead th {
+    background-color: #f3f4f6;
+    color: #1f2a37;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 14px 12px;
+    border-bottom: 2px solid #e5e7eb;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    white-space: nowrap; 
+}
+
+/* 4. The Table Rows */
+tbody td {
+    padding: 12px;
+    border-bottom: 1px solid #e5e7eb;
+    color: #374151;
+}
+
+/* 5. Hover Effect */
+tbody tr:hover {
+    background-color: #f9fafb;
+}
+
+/* 6. Remove bottom border from the last row */
+tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* =========================================
+   STATUS BADGES (Overdue, etc.)
+   ========================================= */
+.badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.badge-overdue {
+    background-color: #fee2e2;
+    color: #991b1b;
+    margin-left: 5px;
+}
+
+/* =========================================
+   ACTION BUTTONS IN TABLES
+   ========================================= */
+.action-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    align-items: center;
+}
+
+.inline-form {
+    margin: 0;
+    padding: 0;
+    display: inline-block;
+}
+
+/* Small Buttons */
+.btn-sm {
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+.btn-ghost {
+    background-color: #e5e7eb;
+    color: #1f2a37;
+}
+
+.btn-ghost:hover {
+    background-color: #d1d5db;
+}
+
+.btn-warn {
+    background-color: #d97706;
+    color: #fff;
+}
+
+.btn-warn:hover {
+    background-color: #b45309;
+}
+
+.btn-danger {
+    background-color: #dc2626;
+    color: #fff;
+}
+
+.btn-danger:hover {
+    background-color: #b91c1c;
+}
+
+/* =========================================
+   MODAL STYLES (Floating Pop-up)
+   ========================================= */
+.modal {
+    display: none; 
+    position: fixed; 
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5); 
+    z-index: 9999; 
+    overflow-y: auto; 
+}
+
+/* When JS adds the 'open' class, show it */
+.modal.open {
+    display: block;
+}
+
+/* The white box inside the modal */
+.modal-inner {
+    background-color: #fff;
+    margin: 5vh auto; 
+    padding: 24px;
+    border-radius: 12px;
+    width: 92%;
+    max-width: 560px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    position: relative;
+}
+
+/* Close Button (X) */
+.close-btn {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    font-size: 24px;
+    cursor: pointer;
+    color: #6b7280;
+    font-weight: bold;
+}
+
+.close-btn:hover {
+    color: #111827;
+}
+
+/* Modal Action Buttons */
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
 }

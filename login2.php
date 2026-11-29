@@ -10,7 +10,7 @@ $checkAdmin = mysqli_query($conn,
 
 if (mysqli_num_rows($checkAdmin) === 0) {
     mysqli_query($conn, "
-        INSERT INTO login (username, userpass, usertype, created_at)
+        INSERT INTO login (username, userpass, usertype, usercreated_at)
         VALUES ('admin', 'admin123', 'Admin', NOW())
     ");
 }
@@ -76,28 +76,36 @@ if (isset($_POST['submit'])) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Library Tracking System</title>
-	<link rel="stylesheet" href="css/style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Library Management System</title>
+    <link rel="stylesheet" href="css/style.css?v=<?php echo filemtime(__DIR__ . '/css/style.css'); ?>">
 </head>
 
-<body>
-	<div class="login-container">
-		<div class="Login">
-			<h2>Log In</h2>
+<!-- Added inline background image styles here -->
+<body class="login-body">
 
-			<form method="POST">
-				<label>Username</label>
-				<input class="login-form" type="text" name="username">
-				<br>
-				<label>Password</label>
-				<input class="login-form" type="password" name="userpass">
-				<br>
-				<button class="button-login1" type="submit" name="submit">Log In</button>
-				<button class="button-login1" type="register" name="register">Register</button>
-			</form>
-		</div>
-	</div>
+    <div class="login-wrapper">
+        <!-- Right Side: Form (Removed the Left Branding side) -->
+        <div class="login-form-container">
+            <h2>Library Login</h2>
+
+            <form method="POST">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input class="login-form" type="text" name="username" placeholder="Enter your username" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Password</label>
+                    <input class="login-form" type="password" name="userpass" placeholder="Enter your password" required>
+                </div>
+
+                <div class="button-group">
+                    <button class="button-login1 btn-primary" type="submit" name="submit">Log In</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </body>
 </html>

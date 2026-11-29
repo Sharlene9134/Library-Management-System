@@ -2,7 +2,7 @@
 $servername = "localhost";
 $username = "root";
 $password = "";
-$db = "lts";
+$db = "lms";
 
 // Create connection
 $conn = mysqli_connect($servername, $username, $password,$db);
