@@ -15,12 +15,6 @@ if (mysqli_num_rows($checkAdmin) === 0) {
     ");
 }
 
-/* REGISTER BUTTON */
-if (isset($_POST['register'])) {
-    header("Location: register.php");
-    exit();
-}
-
 /* LOGIN BUTTON */
 if (isset($_POST['submit'])) {
 
@@ -59,7 +53,7 @@ if (isset($_POST['submit'])) {
                 header("Location: dashboard.php");
                 exit();
             } else {
-                header("Location: index.php");
+                header("Location: dashboard.php");
                 exit();
             }
 

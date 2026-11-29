@@ -35,15 +35,116 @@ $r = mysqli_query($conn, "SELECT Staff_ID, Name FROM staff WHERE status='Active'
 while ($s = mysqli_fetch_assoc($r)) $staffsArray[] = $s;
 
 // =========================================================
-// HANDLE FORM SUBMISSIONS (This was missing!)
+// HANDLE FORM SUBMISSIONS
 // =========================================================
-// We need this just so the buttons actually work when clicked.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Basic handling just to prevent errors. 
-    // You would normally add your SQL INSERT/UPDATE logic here.
-    echo "<script>alert('Form submitted successfully! (Add your SQL logic here)'); window.location.replace('transaction.php');</script>";
-    exit;
+    
+    // --- CREATE TRANSACTION ---
+    if (isset($_POST['create_submit'])) {
+        $book_id = $_POST['Book_ID'];
+        $borrower_id = $_POST['Borrower_ID'];
+        $borrowed_date = $_POST['Borrowed_date'];
+        $time_borrowed = $_POST['Time_Borrowed'];
+        $borrowed_staff_id = $_POST['Borrowed_Staff_ID'];
+        $due_date = $_POST['Due_date'];
+
+        $stmt = $conn->prepare("INSERT INTO transaction (Book_ID, Borrower_ID, Borrowed_date, Time_Borrowed, Borrowed_Staff_ID, Due_date, Status) VALUES (?, ?, ?, ?, ?, ?, 'Ongoing')");
+        $stmt->bind_param("iissis", $book_id, $borrower_id, $borrowed_date, $time_borrowed, $borrowed_staff_id, $due_date);
+        
+        if ($stmt->execute()) {
+            $conn->query("UPDATE book SET Status='Borrowed' WHERE Book_ID=$book_id");
+            $_SESSION['msg'] = "Transaction created successfully!";
+            $_SESSION['msg_type'] = "success";
+        } else {
+            $_SESSION['msg'] = "Error creating transaction: " . $conn->error;
+            $_SESSION['msg_type'] = "danger";
+        }
+        $stmt->close();
+        header("Location: transaction.php");
+        exit;
+    }
+
+    // --- EDIT TRANSACTION ---
+    if (isset($_POST['edit_submit'])) {
+        $id = $_POST['Transaction_ID'];
+        $book_id = $_POST['Book_ID'];
+        $borrower_id = $_POST['Borrower_ID'];
+        $borrowed_date = $_POST['Borrowed_date'];
+        $time_borrowed = $_POST['Time_Borrowed'];
+        $borrowed_staff_id = $_POST['Borrowed_Staff_ID'];
+        $due_date = $_POST['Due_date'];
+        $returned_date = !empty($_POST['Returned_date']) ? $_POST['Returned_date'] : NULL;
+        $time_returned = !empty($_POST['Time_Returned']) ? $_POST['Time_Returned'] : NULL;
+        $returned_staff_id = !empty($_POST['Returned_Staff_ID']) ? $_POST['Returned_Staff_ID'] : NULL;
+
+        $stmt = $conn->prepare("UPDATE transaction SET Book_ID=?, Borrower_ID=?, Borrowed_date=?, Time_Borrowed=?, Borrowed_Staff_ID=?, Due_date=?, Returned_date=?, Time_Returned=?, Returned_Staff_ID=? WHERE Transaction_ID=?");
+        $stmt->bind_param("iississssi", $book_id, $borrower_id, $borrowed_date, $time_borrowed, $borrowed_staff_id, $due_date, $returned_date, $time_returned, $returned_staff_id, $id);
+        
+        if ($stmt->execute()) {
+            $_SESSION['msg'] = "Transaction updated successfully!";
+            $_SESSION['msg_type'] = "success";
+        } else {
+            $_SESSION['msg'] = "Error updating transaction: " . $conn->error;
+            $_SESSION['msg_type'] = "danger";
+        }
+        $stmt->close();
+        header("Location: transaction.php");
+        exit;
+    }
+
+    // --- SUBMIT / COMPLETE TRANSACTION (Return Book) ---
+    if (isset($_POST['submit_transaction_id'])) {
+        $id = $_POST['submit_transaction_id'];
+        
+        $res = $conn->query("SELECT Book_ID FROM transaction WHERE Transaction_ID = $id");
+        $row = $res->fetch_assoc();
+        $book_id = $row['Book_ID'];
+
+        $stmt = $conn->prepare("UPDATE transaction SET Status='Completed', Returned_date=CURDATE(), Time_Returned=CURTIME() WHERE Transaction_ID=?");
+        $stmt->bind_param("i", $id);
+        
+        if ($stmt->execute()) {
+            $conn->query("UPDATE book SET Status='Available' WHERE Book_ID=$book_id");
+            $_SESSION['msg'] = "Transaction completed! Book marked as Available.";
+            $_SESSION['msg_type'] = "success";
+        } else {
+            $_SESSION['msg'] = "Error completing transaction: " . $conn->error;
+            $_SESSION['msg_type'] = "danger";
+        }
+        $stmt->close();
+        header("Location: transaction.php");
+        exit;
+    }
+
+    // --- CANCEL TRANSACTION ---
+    if (isset($_POST['cancel_transaction_id'])) {
+        $id = $_POST['cancel_transaction_id'];
+        
+        $res = $conn->query("SELECT Book_ID FROM transaction WHERE Transaction_ID = $id");
+        $row = $res->fetch_assoc();
+        $book_id = $row['Book_ID'];
+
+        $stmt = $conn->prepare("UPDATE transaction SET Status='Cancelled' WHERE Transaction_ID=?");
+        $stmt->bind_param("i", $id);
+        
+        if ($stmt->execute()) {
+            $conn->query("UPDATE book SET Status='Available' WHERE Book_ID=$book_id");
+            $_SESSION['msg'] = "Transaction cancelled. Book marked as Available.";
+            $_SESSION['msg_type'] = "success";
+        } else {
+            $_SESSION['msg'] = "Error cancelling transaction: " . $conn->error;
+            $_SESSION['msg_type'] = "danger";
+        }
+        $stmt->close();
+        header("Location: transaction.php");
+        exit;
+    }
 }
+
+// Check for session messages
+$msg = $_SESSION['msg'] ?? '';
+$msg_type = $_SESSION['msg_type'] ?? '';
+unset($_SESSION['msg'], $_SESSION['msg_type']);
 
 // ---- Fetch Ongoing Transactions ----
 $sql = "SELECT * FROM transaction WHERE Status = 'Ongoing' ORDER BY Transaction_ID DESC";
@@ -78,6 +179,7 @@ $result = mysqli_query($conn, $sql);
             <?php if ($isAdmin): ?>
                 <a href="admindisplay.php">User Management</a>
             <?php endif; ?>
+            <a href="profile.php">My Profile</a>
             <a href="login2.php" class="logout-btn">Logout</a>
         </nav>
     </aside>

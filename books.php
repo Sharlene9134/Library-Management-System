@@ -135,6 +135,7 @@ unset($_SESSION['msg'], $_SESSION['msg_type']);
             <?php if ($isAdmin): ?>
                 <a href="admindisplay.php">User Management</a>
             <?php endif; ?>
+            <a href="profile.php">My Profile</a>
             <a href="login2.php" class="logout-btn">Logout</a>
         </nav>
     </aside>

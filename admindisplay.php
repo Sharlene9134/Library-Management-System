@@ -151,6 +151,7 @@ unset($_SESSION['msg'], $_SESSION['msg_type']);
             <?php if ($isAdmin): ?>
                 <a href="admindisplay.php" class="active">User Management</a>
             <?php endif; ?>
+            <a href="profile.php">My Profile</a>
             <a href="login2.php" class="logout-btn">Logout</a>
         </nav>
     </aside>
@@ -190,7 +191,8 @@ unset($_SESSION['msg'], $_SESSION['msg_type']);
                         <tr><td colspan="6" class="empty">No users found.</td></tr>
                     <?php else: ?>
                         <?php while ($row = mysqli_fetch_assoc($result)): 
-                            $badgeClass = $row['usertype'] === 'Admin' ? 'badge-overdue' : 'badge-info';
+                            // Changed 'badge-info' to 'badge-success' so Staff gets a green pill
+                            $badgeClass = $row['usertype'] === 'Admin' ? 'badge-overdue' : 'badge-success';
                         ?>
                             <tr>
                                 <td><?= e($row['userID']) ?></td>
@@ -243,7 +245,7 @@ unset($_SESSION['msg'], $_SESSION['msg_type']);
 
                     <p>Role</p>
                     <select class="input-form" name="usertype" required>
-                        <option value="User">User (Staff)</option>
+                        <option value="Staff">Staff</option>
                         <option value="Admin">Admin</option>
                     </select>
 
@@ -274,7 +276,7 @@ unset($_SESSION['msg'], $_SESSION['msg_type']);
 
                     <p>Role</p>
                     <select class="input-form" id="editusertype" name="usertype" required>
-                        <option value="User">User (Staff)</option>
+                        <option value="Staff">Staff</option>
                         <option value="Admin">Admin</option>
                     </select>
 

@@ -1,6 +1,12 @@
 <?php
 include('conn.php');
 
+// Only Admins can access this page
+if (!isset($_SESSION['usertype']) || $_SESSION['usertype'] !== 'Admin') {
+    header("Location: dashboard.php");
+    exit();
+}
+
 if (isset($_POST['submit'])) {
 
     $username = mysqli_real_escape_string($conn, $_POST['un']);

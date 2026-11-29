@@ -135,6 +135,7 @@ $recentTxResult = mysqli_query($conn, $recentTxQuery);
             <?php if ($isAdmin): ?>
                 <a href="admindisplay.php">User Management</a>
             <?php endif; ?>
+            <a href="profile.php">My Profile</a>
             <a href="login2.php" class="logout-btn">Logout</a>
         </nav>
     </aside>
