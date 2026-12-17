@@ -136,6 +136,9 @@ unset($_SESSION['msg'], $_SESSION['msg_type']);
     <!-- Header -->
     <header>
         <h1>Library Management System</h1>
+        
+        <!-- Include the notification bell right here -->
+        <?php include 'notifications.php'; ?>
     </header>
 
     <!-- Sidebar -->

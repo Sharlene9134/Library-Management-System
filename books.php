@@ -105,6 +105,31 @@ $result = mysqli_query($conn, $query);
 $msg = $_SESSION['msg'] ?? '';
 $msg_type = $_SESSION['msg_type'] ?? '';
 unset($_SESSION['msg'], $_SESSION['msg_type']);
+
+// =========================================================
+// SEARCH & PAGINATION LOGIC
+// =========================================================
+$search = trim($_GET['search'] ?? '');
+$limit = 10; // Number of books per page
+$page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
+if ($page < 1) $page = 1;
+$offset = ($page - 1) * $limit;
+
+// Build the WHERE clause based on search
+$where_clause = "";
+if (!empty($search)) {
+    $safe_search = $conn->real_escape_string($search);
+    $where_clause = " WHERE Title LIKE '%$safe_search%' OR Author LIKE '%$safe_search%' OR Category LIKE '%$safe_search%'";
+}
+
+// Get total number of pages (with search applied)
+$total_result = mysqli_query($conn, "SELECT COUNT(*) AS total FROM book" . $where_clause);
+$total_rows = mysqli_fetch_assoc($total_result)['total'];
+$total_pages = ceil($total_rows / $limit);
+
+// Fetch books for the current page (with search applied)
+$query = "SELECT * FROM book" . $where_clause . " ORDER BY Book_ID DESC LIMIT $limit OFFSET $offset";
+$result = mysqli_query($conn, $query);
 ?>
 
 <!DOCTYPE html>
@@ -120,6 +145,9 @@ unset($_SESSION['msg'], $_SESSION['msg_type']);
     <!-- Header -->
     <header>
         <h1>Library Management System</h1>
+        
+        <!-- Include the notification bell right here -->
+        <?php include 'notifications.php'; ?>
     </header>
 
     <!-- Sidebar -->
@@ -142,8 +170,18 @@ unset($_SESSION['msg'], $_SESSION['msg_type']);
 
     <!-- Main Content -->
     <main>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
             <h2 style="margin: 0;">Book List</h2>
+            
+            <!-- SEARCH FORM -->
+            <form method="GET" style="display: flex; gap: 10px;">
+                <input type="text" name="search" class="login-form" placeholder="Search title, author..." value="<?= e($search) ?>" style="width: 250px; padding: 8px 12px;">
+                <button type="submit" class="btn btn-primary" style="padding: 8px 16px;">Search</button>
+                <?php if(!empty($search)): ?>
+                    <a href="books.php" class="btn btn-ghost" style="padding: 8px 16px; text-decoration: none;">Clear</a>
+                <?php endif; ?>
+            </form>
+            
             <button class="add_button btn-primary btn-sm" style="padding: 10px 16px; font-size: 0.95rem;" id="openAddModal">Add Book</button>
         </div>
 
@@ -155,6 +193,8 @@ unset($_SESSION['msg'], $_SESSION['msg_type']);
                 <?= e($msg) ?>
             </div>
         <?php endif; ?>
+
+        
 
         <div class="table-container">
             <table>
@@ -211,6 +251,19 @@ unset($_SESSION['msg'], $_SESSION['msg_type']);
                 </tbody>
             </table>
         </div>
+
+        <!-- PAGINATION CONTROLS -->
+        <?php if ($total_pages > 1): ?>
+            <div class="pagination">
+                <a href="?search=<?= urlencode($search) ?>&page=<?= $page - 1 ?>" class="page-link <?= ($page <= 1) ? 'disabled' : '' ?>">&laquo; Prev</a>
+                
+                <?php for ($i = 1; $i <= $total_pages; $i++): ?>
+                    <a href="?search=<?= urlencode($search) ?>&page=<?= $i ?>" class="page-link <?= ($page == $i) ? 'active' : '' ?>"><?= $i ?></a>
+                <?php endfor; ?>
+                
+                <a href="?search=<?= urlencode($search) ?>&page=<?= $page + 1 ?>" class="page-link <?= ($page >= $total_pages) ? 'disabled' : '' ?>">Next &raquo;</a>
+            </div>
+        <?php endif; ?>
 
         <!-- ========== ADD MODAL ========== -->
         <div class="modal" id="addModal">

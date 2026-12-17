@@ -4,19 +4,17 @@ session_start();
 $isAdmin = (isset($_SESSION['usertype']) && $_SESSION['usertype'] === 'Admin');
 include 'conn.php';
 
-// Function to safely escape output
 function e(?string $v): string {
     return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 }
 
-// ---- CSRF Token Generation ----
 if (empty($_SESSION['csrf'])) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
 $csrf = $_SESSION['csrf'];
 
 // =========================================================
-// FETCH DATA FOR DROPDOWNS (This was missing!)
+// FETCH DATA FOR DROPDOWNS
 // =========================================================
 $availableBooksArray = [];
 $r = mysqli_query($conn, "SELECT Book_ID, Title FROM book WHERE Status='Available'");
@@ -141,13 +139,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Check for session messages
 $msg = $_SESSION['msg'] ?? '';
 $msg_type = $_SESSION['msg_type'] ?? '';
 unset($_SESSION['msg'], $_SESSION['msg_type']);
 
-// ---- Fetch Ongoing Transactions ----
-$sql = "SELECT * FROM transaction WHERE Status = 'Ongoing' ORDER BY Transaction_ID DESC";
+// =========================================================
+// SEARCH LOGIC FOR TRANSACTIONS (Only ONE query now)
+// =========================================================
+$search = trim($_GET['search'] ?? '');
+
+$sql = "
+    SELECT t.*, b.Title, br.Name AS Borrower_Name
+    FROM transaction t
+    LEFT JOIN book b ON t.Book_ID = b.Book_ID
+    LEFT JOIN borrower br ON t.Borrower_ID = br.Borrower_ID
+    WHERE t.Status = 'Ongoing'
+";
+
+if (!empty($search)) {
+    $safe_search = $conn->real_escape_string($search);
+    $sql .= " AND (b.Title LIKE '%$safe_search%' OR br.Name LIKE '%$safe_search%' OR t.Transaction_ID LIKE '%$safe_search%')";
+}
+
+$sql .= " ORDER BY t.Transaction_ID DESC";
 $result = mysqli_query($conn, $sql);
 ?>
 
@@ -161,12 +175,13 @@ $result = mysqli_query($conn, $sql);
 </head>
 
 <body>
-    <!-- Header -->
     <header>
         <h1>Library Management System</h1>
+        
+        <!-- Include the notification bell right here -->
+        <?php include 'notifications.php'; ?>
     </header>
 
-    <!-- Sidebar -->
     <aside>
         <nav>
             <a href="dashboard.php">Dashboard</a>
@@ -184,15 +199,23 @@ $result = mysqli_query($conn, $sql);
         </nav>
     </aside>
 
-    <!-- Main Content -->
     <main>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <!-- HEADER & SEARCH -->
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 15px;">
             <h2 style="margin: 0;">Transactions</h2>
+            
+            <form method="GET" style="display: flex; gap: 10px; flex-grow: 1; max-width: 400px; margin: 0 auto;">
+                <input type="text" name="search" class="login-form" placeholder="Search book or borrower..." value="<?= e($search) ?>" style="width: 100%; padding: 8px 12px; margin: 0;">
+                <button type="submit" class="btn btn-primary" style="padding: 8px 16px; white-space: nowrap;">Search</button>
+                <?php if(!empty($search)): ?>
+                    <a href="transaction.php" class="btn btn-ghost" style="padding: 8px 16px; text-decoration: none; white-space: nowrap;">Clear</a>
+                <?php endif; ?>
+            </form>
 
-            <button class="add_button" id="openCreateModal">Add Transaction</button>
+            <button class="add_button btn btn-primary" style="padding: 10px 16px; white-space: nowrap;" id="openCreateModal">Add Transaction</button>
         </div>
 
-        <!-- ADD THIS ALERT MESSAGE BLOCK -->
+        <!-- ALERT MESSAGES -->
         <?php if ($msg): ?>
             <div class="alert" style="padding: 12px; margin-bottom: 20px; border-radius: 6px; font-weight: 600; 
                 background-color: <?= $msg_type === 'success' ? '#d1fae5' : '#fee2e2' ?>; 
@@ -201,11 +224,12 @@ $result = mysqli_query($conn, $sql);
             </div>
         <?php endif; ?>
 
-        <div class="table-container">
+        <!-- Add overflow-x: auto so the table scrolls nicely if it's too wide -->
+        <div class="table-container" style="overflow-x: auto;">
             <table class="table">
                 <thead>
                     <tr>
-                        <th>Book</th>
+                        <th>Book Title</th>
                         <th>Borrower</th>
                         <th>Borrowed Date</th>
                         <th>Time</th>
@@ -219,16 +243,17 @@ $result = mysqli_query($conn, $sql);
                 </thead>
                 <tbody>
                     <?php if (!$result): ?>
-                        <tr><td colspan="11" class="empty">Error loading transactions: <?= e(mysqli_error($conn)) ?></td></tr>
+                        <tr><td colspan="10" class="empty">Error loading transactions: <?= e(mysqli_error($conn)) ?></td></tr>
                     <?php elseif (mysqli_num_rows($result) === 0): ?>
-                        <tr><td colspan="11" class="empty">No ongoing transactions found.</td></tr>
+                        <tr><td colspan="10" class="empty">No ongoing transactions found.</td></tr>
                     <?php else: ?>
                         <?php while ($row = mysqli_fetch_assoc($result)):
                             $isOverdue = !empty($row['Due_date']) && date('Y-m-d') > $row['Due_date'];
                         ?>
                             <tr>
-                                <td><?= e($row['Book_ID']) ?></td>
-                                <td><?= e($row['Borrower_ID']) ?></td>
+                                <!-- Show Title & Borrower Name instead of IDs -->
+                                <td><?= e($row['Title'] ?: 'Unknown Book') ?></td>
+                                <td><?= e($row['Borrower_Name'] ?: 'Unknown Borrower') ?></td>
                                 <td><?= e($row['Borrowed_date']) ?></td>
                                 <td><?= e($row['Time_Borrowed']) ?></td>
                                 <td><?= e($row['Borrowed_Staff_ID']) ?></td>
@@ -243,7 +268,6 @@ $result = mysqli_query($conn, $sql);
                                 <td><?= e($row['Returned_Staff_ID'] ?: '—') ?></td>
                                 <td>
                                     <div class="action-buttons">
-                                        <!-- EDIT BUTTON -->
                                         <button type="button" class="btn btn-ghost btn-sm open-modal"
                                             data-modal="editModal"
                                             data-id="<?= e($row['Transaction_ID']) ?>"
@@ -258,17 +282,13 @@ $result = mysqli_query($conn, $sql);
                                             data-returned_staff_id="<?= e($row['Returned_Staff_ID']) ?>"
                                         >Edit</button>
 
-                                        <!-- SUBMIT BUTTON -->
-                                        <form method="POST" class="inline-form"
-                                            onsubmit="return confirm('Submit this transaction as COMPLETED?');">
+                                        <form method="POST" class="inline-form" onsubmit="return confirm('Submit this transaction as COMPLETED?');">
                                             <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
                                             <input type="hidden" name="submit_transaction_id" value="<?= e($row['Transaction_ID']) ?>">
                                             <button type="submit" class="btn btn-warn btn-sm">Submit</button>
                                         </form>
 
-                                        <!-- CANCEL BUTTON -->
-                                        <form method="POST" class="inline-form"
-                                            onsubmit="return confirm('Are you sure you want to CANCEL this transaction?');">
+                                        <form method="POST" class="inline-form" onsubmit="return confirm('Are you sure you want to CANCEL this transaction?');">
                                             <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
                                             <input type="hidden" name="cancel_transaction_id" value="<?= e($row['Transaction_ID']) ?>">
                                             <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
@@ -408,11 +428,9 @@ $result = mysqli_query($conn, $sql);
     
     <script>
     (function () {
-        // ---- Modal open/close helpers ----
         const openModal  = (id) => document.getElementById(id).classList.add('open');
         const closeModal = (modal) => modal.classList.remove('open');
 
-        // Close on X / Cancel buttons / backdrop
         document.querySelectorAll('.modal').forEach(modal => {
             modal.addEventListener('click', e => {
                 if (e.target === modal) closeModal(modal);
@@ -422,21 +440,18 @@ $result = mysqli_query($conn, $sql);
             );
         });
 
-        // ESC to close
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape') {
                 document.querySelectorAll('.modal.open').forEach(closeModal);
             }
         });
 
-        // ---- Open EDIT with row data ----
         document.querySelectorAll('.open-modal').forEach(btn => {
             btn.addEventListener('click', function () {
                 const d = this.dataset;
                 const modal = document.getElementById(d.modal);
                 if (!modal) return;
 
-                // Populate fields
                 const setVal = (id, val) => {
                     const el = document.getElementById(id);
                     if (el) el.value = val || '';
@@ -457,7 +472,6 @@ $result = mysqli_query($conn, $sql);
             });
         });
 
-        // ---- Open CREATE modal ----
         const createBtn = document.getElementById('openCreateModal');
         if (createBtn) {
             createBtn.addEventListener('click', function () {

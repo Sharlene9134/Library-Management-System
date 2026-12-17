@@ -126,6 +126,9 @@ if ($result) {
 <body>
     <header>
         <h1>Library Management System</h1>
+        
+        <!-- Include the notification bell right here -->
+        <?php include 'notifications.php'; ?>
     </header>
 
     <aside>

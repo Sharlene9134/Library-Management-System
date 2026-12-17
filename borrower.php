@@ -4,12 +4,10 @@ session_start();
 $isAdmin = (isset($_SESSION['usertype']) && $_SESSION['usertype'] === 'Admin');
 include 'conn.php';
 
-// Function to safely escape output
 function e(?string $v): string {
     return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 }
 
-// ---- CSRF Token Generation ----
 if (empty($_SESSION['csrf'])) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
@@ -20,7 +18,6 @@ $csrf = $_SESSION['csrf'];
 // =========================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
-    // --- ADD BORROWER ---
     if (isset($_POST['add_borrower'])) {
         $name = trim($_POST['Name']);
         $contact = trim($_POST['Contact']);
@@ -45,7 +42,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // --- EDIT BORROWER ---
     if (isset($_POST['edit_borrower'])) {
         $id = $_POST['Borrower_ID'];
         $name = trim($_POST['Name']);
@@ -71,11 +67,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // --- DELETE BORROWER ---
     if (isset($_POST['delete_borrower'])) {
         $id = $_POST['Borrower_ID'];
         
-        // Check if borrower has active transactions before deleting
         $check = $conn->query("SELECT COUNT(*) as active FROM transaction WHERE Borrower_ID = $id AND Status = 'Ongoing'")->fetch_assoc();
         
         if ($check && $check['active'] > 0) {
@@ -99,11 +93,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// ---- Fetch Borrowers for Table ----
-$query = "SELECT * FROM borrower ORDER BY Borrower_ID DESC";
+// =========================================================
+// SEARCH & PAGINATION LOGIC
+// =========================================================
+$search = trim($_GET['search'] ?? '');
+$limit = 10;
+$page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
+if ($page < 1) $page = 1;
+$offset = ($page - 1) * $limit;
+
+// Build the WHERE clause
+$where_clause = "";
+if (!empty($search)) {
+    $safe_search = $conn->real_escape_string($search);
+    $where_clause = " WHERE Name LIKE '%$safe_search%' OR Course LIKE '%$safe_search%' OR Section LIKE '%$safe_search%'";
+}
+
+$total_result = mysqli_query($conn, "SELECT COUNT(*) AS total FROM borrower" . $where_clause);
+$total_rows = mysqli_fetch_assoc($total_result)['total'];
+$total_pages = ceil($total_rows / $limit);
+
+$query = "SELECT * FROM borrower" . $where_clause . " ORDER BY Borrower_ID DESC LIMIT $limit OFFSET $offset";
 $result = mysqli_query($conn, $query);
 
-// Check for session messages
 $msg = $_SESSION['msg'] ?? '';
 $msg_type = $_SESSION['msg_type'] ?? '';
 unset($_SESSION['msg'], $_SESSION['msg_type']);
@@ -119,12 +131,13 @@ unset($_SESSION['msg'], $_SESSION['msg_type']);
 </head>
 
 <body>
-    <!-- Header -->
     <header>
         <h1>Library Management System</h1>
+        
+        <!-- Include the notification bell right here -->
+        <?php include 'notifications.php'; ?>
     </header>
 
-    <!-- Sidebar -->
     <aside>
         <nav>
             <a href="dashboard.php">Dashboard</a>
@@ -142,14 +155,22 @@ unset($_SESSION['msg'], $_SESSION['msg_type']);
         </nav>
     </aside>
 
-    <!-- Main Content -->
     <main>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
             <h2 style="margin: 0;">Borrower List</h2>
+            
+            <!-- SEARCH FORM -->
+            <form method="GET" style="display: flex; gap: 10px;">
+                <input type="text" name="search" class="login-form" placeholder="Search name, course..." value="<?= e($search) ?>" style="width: 250px; padding: 8px 12px;">
+                <button type="submit" class="btn btn-primary" style="padding: 8px 16px;">Search</button>
+                <?php if(!empty($search)): ?>
+                    <a href="borrower.php" class="btn btn-ghost" style="padding: 8px 16px; text-decoration: none;">Clear</a>
+                <?php endif; ?>
+            </form>
+
             <button class="add_button btn-primary btn-sm" style="padding: 10px 16px; font-size: 0.95rem;" id="openAddModal">Add Borrower</button>
         </div>
 
-        <!-- Alert Messages -->
         <?php if ($msg): ?>
             <div class="alert alert-<?= e($msg_type) ?>" style="padding: 12px; margin-bottom: 20px; border-radius: 6px; font-weight: 600; 
                 background-color: <?= $msg_type === 'success' ? '#d1fae5' : '#fee2e2' ?>; 
@@ -185,7 +206,6 @@ unset($_SESSION['msg'], $_SESSION['msg_type']);
                                 <td><?= e($row['Section'] ?: '—') ?></td>
                                 <td>
                                     <div class="action-buttons">
-                                        <!-- EDIT BUTTON -->
                                         <button type="button" class="btn btn-ghost btn-sm open-edit-modal"
                                             data-id="<?= e($row['Borrower_ID']) ?>"
                                             data-name="<?= e($row['Name']) ?>"
@@ -195,7 +215,6 @@ unset($_SESSION['msg'], $_SESSION['msg_type']);
                                             data-section="<?= e($row['Section']) ?>"
                                         >Edit</button>
 
-                                        <!-- DELETE BUTTON -->
                                         <form method="POST" class="inline-form" onsubmit="return confirm('Are you sure you want to DELETE this borrower?');">
                                             <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
                                             <input type="hidden" name="Borrower_ID" value="<?= e($row['Borrower_ID']) ?>">
@@ -209,6 +228,22 @@ unset($_SESSION['msg'], $_SESSION['msg_type']);
                 </tbody>
             </table>
         </div>
+
+        <!-- PAGINATION CONTROLS -->
+            <?php if ($total_pages > 1): ?>
+            <div class="pagination">
+                <!-- Previous Button -->
+                <a href="?page=<?= $page - 1 ?>" class="page-link <?= ($page <= 1) ? 'disabled' : '' ?>">&laquo; Prev</a>
+                
+                <!-- Page Numbers -->
+                <?php for ($i = 1; $i <= $total_pages; $i++): ?>
+                    <a href="?page=<?= $i ?>" class="page-link <?= ($page == $i) ? 'active' : '' ?>"><?= $i ?></a>
+                <?php endfor; ?>
+                
+                <!-- Next Button -->
+                <a href="?page=<?= $page + 1 ?>" class="page-link <?= ($page >= $total_pages) ? 'disabled' : '' ?>">Next &raquo;</a>
+            </div>
+            <?php endif; ?>
 
         <!-- ========== ADD MODAL ========== -->
         <div class="modal" id="addModal">
@@ -278,11 +313,9 @@ unset($_SESSION['msg'], $_SESSION['msg_type']);
 
     <script>
     (function () {
-        // ---- Modal open/close helpers ----
         const openModal  = (id) => document.getElementById(id).classList.add('open');
         const closeModal = (modal) => modal.classList.remove('open');
 
-        // Close on X / Cancel buttons / backdrop
         document.querySelectorAll('.modal').forEach(modal => {
             modal.addEventListener('click', e => {
                 if (e.target === modal) closeModal(modal);
@@ -292,21 +325,18 @@ unset($_SESSION['msg'], $_SESSION['msg_type']);
             );
         });
 
-        // ESC to close
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape') {
                 document.querySelectorAll('.modal.open').forEach(closeModal);
             }
         });
 
-        // ---- Open EDIT with row data ----
         document.querySelectorAll('.open-edit-modal').forEach(btn => {
             btn.addEventListener('click', function () {
                 const d = this.dataset;
                 const modal = document.getElementById('editModal');
                 if (!modal) return;
 
-                // Populate fields
                 const setVal = (id, val) => {
                     const el = document.getElementById(id);
                     if (el) el.value = val || '';
@@ -323,7 +353,6 @@ unset($_SESSION['msg'], $_SESSION['msg_type']);
             });
         });
 
-        // ---- Open ADD modal ----
         const addBtn = document.getElementById('openAddModal');
         if (addBtn) {
             addBtn.addEventListener('click', function () {
